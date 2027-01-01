@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>授权管理后台</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:22px;font:14px/1.6 -apple-system,"Microsoft YaHei",sans-serif;background:#f4f6f9;color:#111827}
+h1{font-size:20px;margin:0 0 4px}
+.sub{color:#6b7280;font-size:12px;margin-bottom:16px}
+.card{background:#fff;border-radius:10px;padding:16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,select{border:1px solid #e5e7eb;border-radius:8px;padding:8px 10px;font-size:13px;outline:none;background:#fff}
+input:focus,select:focus{border-color:#2f6bff}
+button{border:0;border-radius:8px;padding:8px 14px;font-size:13px;cursor:pointer;background:#2f6bff;color:#fff}
+button.gray{background:#e8ecf3;color:#1f2937}
+button.red{background:#fee2e2;color:#b91c1c}
+button.amber{background:#fef3c7;color:#b45309}
+button.green{background:#dcfce7;color:#047857}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:9px 8px;border-bottom:1px solid #f3f4f6;text-align:left;white-space:nowrap}
+th{color:#6b7280;font-weight:600;font-size:12px;background:#fafbfd;position:sticky;top:0}
+td.code{font-family:ui-monospace,Consolas,monospace;font-weight:700;color:#2f6bff}
+.tag{display:inline-block;padding:2px 8px;border-radius:999px;font-size:12px}
+.tag.on{background:#dcfce7;color:#047857}
+.tag.off{background:#fee2e2;color:#b91c1c}
+.tag.warn{background:#fef3c7;color:#b45309}
+.muted{color:#9ca3af;font-size:12px}
+.hint{background:#eff6ff;border-left:3px solid #2f6bff;padding:10px 12px;border-radius:6px;font-size:12px;color:#1e40af;margin-top:12px}
+.stat{font-size:12px;color:#6b7280;margin-bottom:10px}
+.stat b{color:#111827;font-size:15px}
+</style>
+</head>
+<body>
+
+<h1>授权管理后台</h1>
+<div class="sub">控制台跑在本机 · 数据在 data.json · App 校验接口 <code>/verify</code></div>
+
+<div class="card">
+  <div class="row">
+    <input id="acc" placeholder="绑定用户账号（可留空）" style="width:190px">
+    <select id="plan">
+      <option value="trial">试用 7 天</option>
+      <option value="month">月付 30 天</option>
+      <option value="year" selected>年费 365 天</option>
+    </select>
+    <input id="note" placeholder="备注（可留空）" style="width:190px">
+    <button onclick="gen()">生成激活码</button>
+    <button class="gray" onclick="load()">刷新</button>
+  </div>
+  <div class="hint">点「生成」拿到码，发给客户；客户在 App 设置里填码即可解锁付费功能。停用后对方 App 下次联网自动退回免费版。</div>
+</div>
+
+<div class="card">
+  <div class="stat" id="stat"></div>
+  <div style="overflow:auto;max-height:60vh">
+    <table>
+      <thead><tr>
+        <th>激活码</th><th>绑定账号</th><th>套餐</th><th>到期</th><th>剩余</th>
+        <th>状态</th><th>最后在线</th><th>备注</th><th>操作</th>
+      </tr></thead>
+      <tbody id="tb"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const K = new URLSearchParams(location.search).get('k') || '';
+let clients = [];
+
+function api(name, body) {
+  return fetch('/api/' + name + '?k=' + encodeURIComponent(K), {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body || {})
+  }).then(r => r.json());
+}
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+}
+
+function planName(p) {
+  return p === 'trial' ? '试用' : p === 'month' ? '月付' : '年费';
+}
+
+function load() {
+  fetch('/api/list?k=' + encodeURIComponent(K)).then(r => r.json()).then(d => {
+    clients = d.clients || [];
+    render();
+  });
+}
+
+function render() {
+  const on = clients.filter(c => c.status === 'active' && c.left >= 0).length;
+  document.getElementById('stat').innerHTML =
+    '共 <b>' + clients.length + '</b> 个码　在用 <b>' + on + '</b>　已停/到期 <b>' + (clients.length - on) + '</b>';
+
+  const tb = document.getElementById('tb');
+  if (!clients.length) {
+    tb.innerHTML = '<tr><td colspan="9" class="muted">还没有激活码，上面点「生成」</td></tr>';
+    return;
+  }
+  tb.innerHTML = clients.map(c => {
+    let tag = '<span class="tag on">在用</span>';
+    if (c.status !== 'active') tag = '<span class="tag off">已停用</span>';
+    else if (c.left < 0) tag = '<span class="tag off">已到期</span>';
+    else if (c.left <= 7) tag = '<span class="tag warn">' + c.left + ' 天后到期</span>';
+
+    const left = c.left < 0 ? '—' : c.left + ' 天';
+    const ops = [
+      c.status === 'active'
+        ? '<button class="red" onclick="setStatus(\'' + c.code + '\',\'paused\')">停用</button>'
+        : '<button class="green" onclick="setStatus(\'' + c.code + '\',\'active\')">启用</button>',
+      '<button class="amber" onclick="renew(\'' + c.code + '\')">+1年</button>',
+      '<button class="gray" onclick="copy(\'' + c.code + '\')">复制</button>',
+      '<button class="gray" onclick="del(\'' + c.code + '\')">删</button>'
+    ].join(' ');
+
+    return '<tr>' +
+      '<td class="code">' + esc(c.code) + '</td>' +
+      '<td>' + (c.account ? esc(c.account) : '<span class="muted">未绑定</span>') + '</td>' +
+      '<td>' + planName(c.plan) + '</td>' +
+      '<td>' + esc(c.expire) + '</td>' +
+      '<td>' + left + '</td>' +
+      '<td>' + tag + '</td>' +
+      '<td class="muted">' + esc(c.lastSeen || '—') + (c.lastAcc ? '<br>…' + esc(String(c.lastAcc).slice(-4)) : '') + '</td>' +
+      '<td class="muted">' + esc(c.note || '') + '</td>' +
+      '<td>' + ops + '</td>' +
+      '</tr>';
+  }).join('');
+}
+
+function gen() {
+  const account = document.getElementById('acc').value.trim();
+  const plan = document.getElementById('plan').value;
+  const note = document.getElementById('note').value.trim();
+  api('gen', { account, plan, note }).then(c => {
+    if (c.err) { alert(c.err); return; }
+    navigator.clipboard && navigator.clipboard.writeText(c.code);
+    alert('生成成功：' + c.code + '\n（已尝试复制到剪贴板）');
+    document.getElementById('note').value = '';
+    load();
+  });
+}
+
+function setStatus(code, status) {
+  api('set', { code, status }).then(load);
+}
+
+function renew(code) {
+  if (!confirm('确定给 ' + code + ' 续 365 天？')) return;
+  api('renew', { code, days: 365 }).then(load);
+}
+
+function del(code) {
+  if (!confirm('删除 ' + code + '？对方 App 会立刻退回免费版。')) return;
+  api('del', { code }).then(load);
+}
+
+function copy(code) {
+  navigator.clipboard && navigator.clipboard.writeText(code);
+  alert('已复制：' + code);
+}
+
+load();
+setInterval(load, 30000);
+</script>
+</body>
+</html>
