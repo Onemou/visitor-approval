@@ -1,0 +1,25 @@
+# 构建产物
+build/
+*.apk
+*.apks
+*.idsig
+*.jar
+*.zip
+
+# 签名与密钥：绝对不要提交
+*.keystore
+*.jks
+debug.keystore
+
+# 授权后台的运行时数据（含管理口令与签名密钥）
+licensing/data.json
+licensing/data.json.*
+licensing/server.log
+licensing/*.err.log
+
+# 系统与编辑器
+Thumbs.db
+.DS_Store
+.vscode/
+.idea/
+*.log
