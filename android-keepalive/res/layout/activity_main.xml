@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="#F5F6F8"
+    android:padding="20dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="四层保活演示"
+        android:textSize="22sp"
+        android:textStyle="bold"
+        android:textColor="#111827" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:text="前台服务 · 看门狗 · 划掉自恢复 · 开机自启"
+        android:textSize="13sp"
+        android:textColor="#6B7280" />
+
+    <TextView
+        android:id="@+id/tv_state"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="24dp"
+        android:padding="16dp"
+        android:background="#FFFFFF"
+        android:text="状态：未启动"
+        android:textSize="15sp"
+        android:textColor="#111827" />
+
+    <TextView
+        android:id="@+id/tv_beats"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:padding="16dp"
+        android:background="#FFFFFF"
+        android:text="累计心跳：0 拍"
+        android:textSize="15sp"
+        android:textColor="#111827" />
+
+    <Button
+        android:id="@+id/btn_toggle"
+        android:layout_width="match_parent"
+        android:layout_height="52dp"
+        android:layout_marginTop="24dp"
+        android:background="#2F6BFF"
+        android:textColor="#FFFFFF"
+        android:textSize="16sp"
+        android:text="开始守护" />
+
+    <Button
+        android:id="@+id/btn_battery"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="12dp"
+        android:background="#FFFFFF"
+        android:textColor="#2F6BFF"
+        android:textSize="15sp"
+        android:text="关闭电池优化（必做）" />
+
+    <Button
+        android:id="@+id/btn_autostart"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="10dp"
+        android:background="#FFFFFF"
+        android:textColor="#2F6BFF"
+        android:textSize="15sp"
+        android:text="打开应用详情（允许自启动）" />
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="20dp"
+        android:text="验证方法：打开守护后，把 App 从最近任务里划掉，十秒内通知栏应该自己回来。"
+        android:textSize="13sp"
+        android:lineSpacingExtra="4dp"
+        android:textColor="#9CA3AF" />
+
+</LinearLayout>
